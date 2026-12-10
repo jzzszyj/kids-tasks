@@ -1,8 +1,8 @@
 import {
-  todayKey, formatDate, loadTaskFile, cacheTasks, cachedTasks,
+  todayKey, formatDateParts, loadTaskFile, cacheTasks, cachedTasks,
   readState, writeState, taskKey, subjectColor
 } from './repo.js';
-import { speechSupported, primeSpeech, speak, speakQueue, stopSpeech } from './speech.js';
+import { speechSupported, primeSpeech, speak, stopSpeech } from './speech.js';
 
 const $ = (id) => document.getElementById(id);
 const dateKey = todayKey();
@@ -43,7 +43,6 @@ function render() {
   const doneCount = tasks.filter((t) => state.done[taskKey(t)]).length;
   const remain = tasks.length - doneCount;
 
-  $('remainNum').textContent = String(remain);
   $('progressFill').style.width = tasks.length ? `${(doneCount / tasks.length) * 100}%` : '0%';
   $('allDone').classList.toggle('show', tasks.length > 0 && remain === 0);
 
@@ -105,10 +104,10 @@ let refreshing = false;
 async function refreshTasks() {
   if (refreshing) return;
   refreshing = true;
-  const btn = $('refreshBtn');
+  const btn = $('fetchBtn');
   btn.classList.add('busy');
   btn.disabled = true;
-  toast('正在更新任务…');
+  toast('正在获取今日任务…');
   try {
     const result = await loadTaskFile({ force: true });
     if (result.errors.length) console.warn('[tasks.json] 已跳过异常行：', result.errors.join('；'));
@@ -133,30 +132,19 @@ async function refreshTasks() {
 }
 
 function bindActions() {
-  $('readAllBtn').addEventListener('click', () => {
-    primeSpeech();
-    const pending = pendingItems();
-    if (!pending.length) { toast('今天的任务都做完啦'); return; }
-    if (!speechSupported()) { toast('这台设备不支持朗读'); return; }
+  $('fetchBtn').addEventListener('click', () => {
     stopSpeech();
-    const lines = pending.map((item) => `第 ${item.number} 件，${item.task.title}`);
-    speakQueue(lines, null, null);
+    refreshTasks();
   });
 
   $('summaryBtn').addEventListener('click', () => {
     $('summary').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
-  $('refreshBtn').addEventListener('click', () => {
-    stopSpeech();
-    refreshTasks();
-  });
-
   document.addEventListener('pointerdown', (event) => {
     if (firstReadDone) return;
     firstReadDone = true;
     primeSpeech();
-    $('hint').textContent = '点喇叭可以再听一遍';
     if (event.target.closest('button')) return;
     const pending = pendingItems();
     const first = pending[0];
@@ -167,7 +155,20 @@ function bindActions() {
 }
 
 async function init() {
-  $('dateLabel').textContent = formatDate(dateKey);
+  const { date, week } = formatDateParts(dateKey);
+  const label = $('dateLabel');
+  label.textContent = '';
+  const datePart = document.createElement('span');
+  datePart.className = 'date-main';
+  datePart.textContent = date;
+  const sep = document.createElement('span');
+  sep.className = 'date-sep';
+  sep.textContent = ' · ';
+  const weekPart = document.createElement('span');
+  weekPart.className = 'date-week';
+  weekPart.textContent = week;
+  label.append(datePart, sep, weekPart);
+
   bindActions();
 
   try {

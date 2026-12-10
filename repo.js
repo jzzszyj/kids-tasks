@@ -32,11 +32,19 @@ export function todayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-export function formatDate(key) {
+export function formatDateParts(key) {
   const [y, m, d] = key.split('-');
   const week = ['日', '一', '二', '三', '四', '五', '六'];
   const dt = new Date(Number(y), Number(m) - 1, Number(d));
-  return `${y} 年 ${Number(m)} 月 ${Number(d)} 日 · 星期${week[dt.getDay()]}`;
+  return {
+    date: `${y} 年 ${Number(m)} 月 ${Number(d)} 日`,
+    week: `星期${week[dt.getDay()]}`
+  };
+}
+
+export function formatDate(key) {
+  const { date, week } = formatDateParts(key);
+  return `${date} · ${week}`;
 }
 
 export function validateTasks(raw) {

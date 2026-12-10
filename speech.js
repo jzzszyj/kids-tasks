@@ -46,21 +46,6 @@ export function speak(text, onEnd) {
   }
 }
 
-export function speakQueue(lines, onItem, onDone) {
-  let index = 0;
-  const next = () => {
-    if (index >= lines.length) { if (onDone) onDone(); return; }
-    const current = index;
-    if (onItem) onItem(current, lines[current]);
-    const finished = speak(lines[current], () => {
-      index += 1;
-      setTimeout(next, 350);
-    });
-    if (!finished) { index += 1; setTimeout(next, 350); }
-  };
-  next();
-}
-
 export function stopSpeech() {
   if (!speechSupported()) return;
   try { window.speechSynthesis.cancel(); } catch (_) {}
