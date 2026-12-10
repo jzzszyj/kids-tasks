@@ -73,8 +73,10 @@ export function validateTasks(raw) {
   return { ok: total > 0, data: clean, errors };
 }
 
-export async function loadTaskFile() {
-  const response = await fetch('./tasks.json', { cache: 'no-store' });
+export async function loadTaskFile({ force = false } = {}) {
+  const url = force ? `./tasks.json?refresh=${Date.now()}` : './tasks.json';
+  const response = await fetch(url, { cache: 'no-store' });
+  if (response.status === 503) throw new Error('没有连上网络，暂时拿不到新任务');
   if (!response.ok) throw new Error(`读取 tasks.json 失败（HTTP ${response.status}）`);
   const text = await response.text();
   let raw;

@@ -21,10 +21,17 @@
   </symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 6.8"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24">
+    <path d="M20 12a8 8 0 1 1-2.34-5.66"/>
+    <path d="M20 4v6h-6"/>
+  </symbol>
 </svg>
 
 <div class="wrap">
   <header class="kid-head">
+    <button class="refresh-btn" id="refreshBtn" type="button" aria-label="更新任务" title="更新任务">
+      <svg class="ico"><use href="#i-refresh"/></svg>
+    </button>
     <div class="kid-date" id="dateLabel"></div>
     <div class="kid-count"><strong id="remainNum">0</strong><span>件还没做</span></div>
     <div class="kid-hint" id="hint">点一下屏幕，我读给你听</div>

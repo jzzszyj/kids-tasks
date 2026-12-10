@@ -28,7 +28,20 @@ h1, h2, h3, p { margin: 0; }
 .wrap { max-width: 760px; margin: 0 auto; padding: 24px 20px 72px; }
 
 /* ---------- kid screen ---------- */
-.kid-head { text-align: center; padding: 12px 0 20px; }
+.kid-head { position: relative; text-align: center; padding: 12px 0 20px; }
+.refresh-btn {
+  position: absolute; right: 0; top: 6px;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--card); color: var(--ink-soft);
+  border: 2px solid var(--line); display: grid; place-items: center;
+  box-shadow: var(--shadow);
+}
+.refresh-btn .ico { width: 24px; height: 24px; }
+.refresh-btn:active { transform: scale(.93); }
+.refresh-btn.busy { color: var(--accent); border-color: var(--accent); }
+.refresh-btn.busy .ico { animation: kt-spin .8s linear infinite; }
+.refresh-btn:disabled { opacity: .65; }
+@keyframes kt-spin { to { transform: rotate(360deg); } }
 .kid-date { font-size: 15px; color: var(--ink-soft); letter-spacing: 1px; }
 .kid-count { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-top: 8px; }
 .kid-count strong { font-size: 76px; line-height: 1; font-weight: 700; color: var(--accent); }

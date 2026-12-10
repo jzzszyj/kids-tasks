@@ -1,4 +1,4 @@
-const CACHE = 'kids-tasks-v1';
+const CACHE = 'kids-tasks-v2';
 const SHELL = [
   './',
   './index.html',
@@ -61,6 +61,22 @@ function staleWhileRevalidate(request) {
   });
 }
 
+function networkOnly(request) {
+  return fetch(request)
+    .then(async (response) => {
+      if (response && response.ok) {
+        const copy = response.clone();
+        const cache = await caches.open(CACHE);
+        await cache.put(new URL('./tasks.json', self.location).toString(), copy);
+      }
+      return response;
+    })
+    .catch(() => new Response(
+      JSON.stringify({ offline: true }),
+      { status: 503, headers: { 'Content-Type': 'application/json' } }
+    ));
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -70,6 +86,10 @@ self.addEventListener('fetch', (event) => {
   const isTasks = url.pathname.endsWith('/tasks.json');
   const isPage = url.pathname.endsWith('.html') || url.pathname.endsWith('/');
 
+  if (isTasks && url.searchParams.has('refresh')) {
+    event.respondWith(networkOnly(request));
+    return;
+  }
   if (isTasks || isPage) {
     event.respondWith(networkFirst(request));
     return;

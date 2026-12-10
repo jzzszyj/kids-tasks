@@ -100,6 +100,38 @@ function render() {
   $('sumMinutes').textContent = String(minutes);
 }
 
+let refreshing = false;
+
+async function refreshTasks() {
+  if (refreshing) return;
+  refreshing = true;
+  const btn = $('refreshBtn');
+  btn.classList.add('busy');
+  btn.disabled = true;
+  toast('正在更新任务…');
+  try {
+    const result = await loadTaskFile({ force: true });
+    if (result.errors.length) console.warn('[tasks.json] 已跳过异常行：', result.errors.join('；'));
+    cacheTasks(result.data);
+    tasks = result.data[dateKey] || [];
+    banner = null;
+    if (!tasks.length) {
+      setBanner('今天还没有安排任务', '请让爸爸妈妈在 tasks.json 里加上今天的安排。');
+    }
+    state = await readState(dateKey);
+    render();
+    const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    toast(tasks.length ? `已更新 · ${time} · 今天 ${tasks.length} 件` : `已更新 · ${time} · 今天还没有任务`);
+  } catch (error) {
+    console.warn('[refresh] 更新失败：', error);
+    toast('没连上，先用上次的');
+  } finally {
+    refreshing = false;
+    btn.classList.remove('busy');
+    btn.disabled = false;
+  }
+}
+
 function bindActions() {
   $('readAllBtn').addEventListener('click', () => {
     primeSpeech();
@@ -113,6 +145,11 @@ function bindActions() {
 
   $('summaryBtn').addEventListener('click', () => {
     $('summary').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  $('refreshBtn').addEventListener('click', () => {
+    stopSpeech();
+    refreshTasks();
   });
 
   document.addEventListener('pointerdown', (event) => {
