@@ -1,0 +1,13 @@
+{
+  "2026-12-10": [
+    { "title": "读绘本 10 页", "subject": "阅读", "minutes": 15 },
+    { "title": "数学口算 20 题", "subject": "数学", "minutes": 10 },
+    { "title": "英语跟读 5 分钟", "subject": "英语", "minutes": 5 },
+    { "title": "练琴 15 分钟", "subject": "练琴", "minutes": 15 }
+  ],
+  "2026-12-11": [
+    { "title": "读绘本 10 页", "subject": "阅读", "minutes": 15 },
+    { "title": "抄写生字 5 个", "subject": "语文", "minutes": 10 },
+    { "title": "数学口算 20 题", "subject": "数学", "minutes": 10 }
+  ]
+}

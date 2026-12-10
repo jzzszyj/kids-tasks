@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>今天做什么</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="今日任务">
+<meta name="theme-color" content="#ff7a59">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-speaker" viewBox="0 0 24 24">
+    <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/>
+    <path d="M16.5 8.5a5 5 0 0 1 0 7"/>
+    <path d="M19 6a8.5 8.5 0 0 1 0 12"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 6.8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="kid-head">
+    <div class="kid-date" id="dateLabel"></div>
+    <div class="kid-count"><strong id="remainNum">0</strong><span>件还没做</span></div>
+    <div class="kid-hint" id="hint">点一下屏幕，我读给你听</div>
+  </header>
+
+  <div class="progress"><i id="progressFill"></i></div>
+
+  <div class="big-actions">
+    <button class="big-btn" id="readAllBtn" type="button"><svg class="ico"><use href="#i-speaker"/></svg><span>读一遍没做完的</span></button>
+    <button class="big-btn secondary" id="summaryBtn" type="button"><svg class="ico"><use href="#i-list"/></svg><span>今天做得怎么样</span></button>
+  </div>
+
+  <main class="task-list" id="taskList"></main>
+
+  <section class="summary" id="summary">
+    <h2>今天做得怎么样</h2>
+    <div class="summary-grid">
+      <div class="summary-cell"><strong id="sumDone">0</strong><span>已完成</span></div>
+      <div class="summary-cell"><strong id="sumTotal">0</strong><span>今天共几件</span></div>
+      <div class="summary-cell"><strong id="sumMinutes">0</strong><span>已用分钟（预估）</span></div>
+    </div>
+    <div class="all-done" id="allDone">今天的任务全做完啦</div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+const DB_NAME = 'kids-tasks';
+const DB_VERSION = 1;
+const STORE = 'day-state';
+const CACHE_KEY = 'kt:last-tasks';
+
+const SUBJECT_COLORS = {
+  '语文': '#ff8a65',
+  '数学': '#4fc3f7',
+  '英语': '#81c784',
+  '阅读': '#ffb74d',
+  '练琴': '#ba68c8',
+  '其他': '#90a4ae'
+};
+const SUBJECTS = Object.keys(SUBJECT_COLORS);
+
+export function normalizeSubject(value) {
+  return SUBJECTS.includes(value) ? value : '其他';
+}
+
+export function subjectColor(value) {
+  return SUBJECT_COLORS[normalizeSubject(value)];
+}
+
+export function subjectList() {
+  return SUBJECTS.slice();
+}
+
+export function todayKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function formatDate(key) {
+  const [y, m, d] = key.split('-');
+  const week = ['日', '一', '二', '三', '四', '五', '六'];
+  const dt = new Date(Number(y), Number(m) - 1, Number(d));
+  return `${y} 年 ${Number(m)} 月 ${Number(d)} 日 · 星期${week[dt.getDay()]}`;
+}
+
+export function validateTasks(raw) {
+  const errors = [];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, data: null, errors: ['tasks.json 顶层必须是一个对象'] };
+  }
+  const clean = {};
+  for (const [date, list] of Object.entries(raw)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      errors.push(`跳过非法日期：${date}`);
+      continue;
+    }
+    if (!Array.isArray(list)) {
+      errors.push(`跳过 ${date}：任务列表不是数组`);
+      continue;
+    }
+    const items = [];
+    list.forEach((task, index) => {
+      if (!task || typeof task.title !== 'string' || !task.title.trim()) {
+        errors.push(`跳过 ${date} 第 ${index + 1} 条：缺少任务内容`);
+        return;
+      }
+      const minutes = Number(task.minutes);
+      items.push({
+        title: task.title.trim(),
+        subject: normalizeSubject(task.subject),
+        minutes: Number.isFinite(minutes) && minutes > 0 ? minutes : null
+      });
+    });
+    clean[date] = items;
+  }
+  const total = Object.values(clean).reduce((sum, items) => sum + items.length, 0);
+  return { ok: total > 0, data: clean, errors };
+}
+
+export async function loadTaskFile() {
+  const response = await fetch('./tasks.json', { cache: 'no-store' });
+  if (!response.ok) throw new Error(`读取 tasks.json 失败（HTTP ${response.status}）`);
+  const text = await response.text();
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`tasks.json 不是合法 JSON：${error.message}`);
+  }
+  const result = validateTasks(raw);
+  if (!result.ok) {
+    throw new Error(result.errors.join('；') || 'tasks.json 里没有读到任何任务');
+  }
+  return result;
+}
+
+export function cacheTasks(data) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
+}
+
+export function cachedTasks() {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch (_) { return {}; }
+}
+
+export function taskKey(task) {
+  return task.title;
+}
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) { reject(new Error('IndexedDB 不可用')); return; }
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function readState(date) {
+  try {
+    const db = await openDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const request = tx.objectStore(STORE).get(date);
+      request.onsuccess = () => resolve(request.result || { done: {} });
+      request.onerror = () => reject(request.error);
+    });
+  } catch (_) {
+    try { return JSON.parse(localStorage.getItem(`kt:${date}`)) || { done: {} }; }
+    catch (__) { return { done: {} }; }
+  }
+}
+
+export async function writeState(date, state) {
+  try {
+    const db = await openDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(state, date);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (_) {
+    try { localStorage.setItem(`kt:${date}`, JSON.stringify(state)); } catch (__) {}
+  }
+}
