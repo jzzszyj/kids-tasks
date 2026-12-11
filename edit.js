@@ -1,7 +1,7 @@
 import { todayKey, normalizeSubject, subjectList } from './repo.js';
 
 const $ = (id) => document.getElementById(id);
-const DRAFT_KEY = 'kt:edit-draft';
+const DRAFT_KEY = 'kt:edit-draft-v2';
 
 /* ---------- 常用任务模板 ----------
    编号沿用家长给的 1-17：1-8 是每天固定流程，9-17 是其他常用。
@@ -162,7 +162,7 @@ function rowElement(task, index) {
 
   const title = document.createElement('input');
   title.type = 'text';
-  title.placeholder = '要做什么，例如：读绘本 10 页';
+  title.placeholder = '要做什么，例如：识字训练-一页';
   title.value = task.title;
 
   const subject = document.createElement('select');
