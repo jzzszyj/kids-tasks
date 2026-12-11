@@ -18,7 +18,7 @@
   </div>
 
   <div class="notice">
-    <b>使用方式：</b>选日期 → 用下面的模板一键生成任务 → 点「生成 JSON」→ 点「复制」→ 打开 GitHub 仓库里的 <b>tasks.json</b> → 点铅笔粘贴 → 提交（Commit）。约一分钟后 iPad 上就是新任务。<br>
+    <b>使用方式：</b>选日期 → 点任务清单右上角的「常用任务」挑模板 → 点「生成 JSON」→ 点「复制」→ 打开 GitHub 仓库里的 <b>tasks.json</b> → 点铅笔粘贴 → 提交（Commit）。约一分钟后 iPad 上就是新任务。<br>
     这个页面<b>不会</b>自动写入仓库，也不需要你的 GitHub 令牌。编辑内容会自动存成浏览器草稿，刷新不会丢。
   </div>
 
@@ -31,10 +31,42 @@
     </div>
   </div>
 
-  <div class="panel tpl-panel">
-    <h2>2. 常用任务模板 <span class="h2-sub">点一下就加进今天</span></h2>
+  <div class="panel">
+    <div class="panel-head">
+      <h2>2. 任务清单 <span class="h2-sub">按住左侧手柄可拖动排序</span></h2>
+      <button class="btn tpl-open" id="tplOpenBtn" type="button">常用任务</button>
+    </div>
+    <div id="rows"></div>
+    <div class="btn-row">
+      <button class="btn" id="addBtn" type="button">+ 添加一条</button>
+      <button class="btn ghost" id="clearBtn" type="button">清空这一天</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>3. 生成 JSON 并复制</h2>
+    <div class="btn-row" style="margin-top:0;margin-bottom:14px">
+      <button class="btn" id="genBtn" type="button">生成 JSON</button>
+      <button class="btn ghost" id="copyBtn" type="button">复制</button>
+    </div>
+    <pre class="json-out" id="jsonOut"></pre>
+    <div class="status" id="copyStatus"></div>
+  </div>
+</div>
+
+<div class="drawer-mask" id="tplMask"></div>
+<aside class="tpl-drawer" id="tplDrawer" role="dialog" aria-modal="true" aria-label="常用任务模板" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <h2>常用任务模板</h2>
+      <p>点一下就加进今天，可以连续添加</p>
+    </div>
+    <button class="drawer-close" id="tplCloseBtn" type="button" aria-label="关闭">×</button>
+  </div>
+
+  <div class="drawer-body">
     <p class="tpl-hint">
-      模板只是快捷输入，加进来后还能在第 3 步改文字、时长，或者按住左侧手柄拖动排序。
+      模板只是快捷输入，加进来后还能在任务清单里改文字、时长，或者按住左侧手柄拖动排序。
       <b>8 号「动画片」是垫底任务</b>，其他模板都会插到它前面；同一条不会重复添加。
     </p>
 
@@ -60,25 +92,11 @@
     </div>
   </div>
 
-  <div class="panel">
-    <h2>3. 任务清单 <span class="h2-sub">按住左侧手柄可拖动排序</span></h2>
-    <div id="rows"></div>
-    <div class="btn-row">
-      <button class="btn" id="addBtn" type="button">+ 添加一条</button>
-      <button class="btn ghost" id="clearBtn" type="button">清空这一天</button>
-    </div>
+  <div class="drawer-foot">
+    <span class="drawer-count" id="tplListCount">今天清单 0 件</span>
+    <button class="btn" id="tplDoneBtn" type="button">完成，返回清单</button>
   </div>
-
-  <div class="panel">
-    <h2>4. 生成 JSON 并复制</h2>
-    <div class="btn-row" style="margin-top:0;margin-bottom:14px">
-      <button class="btn" id="genBtn" type="button">生成 JSON</button>
-      <button class="btn ghost" id="copyBtn" type="button">复制</button>
-    </div>
-    <pre class="json-out" id="jsonOut"></pre>
-    <div class="status" id="copyStatus"></div>
-  </div>
-</div>
+</aside>
 
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="./edit.js"></script>

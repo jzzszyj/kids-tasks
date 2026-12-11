@@ -262,3 +262,61 @@ body.kt-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
   .tpl-grid { grid-template-columns: 1fr; }
   .tpl-chip { padding: 10px; }
 }
+
+/* ---------- 右侧呼出层：常用任务模板 ---------- */
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.panel-head h2 { margin-bottom: 0; }
+.tpl-open {
+  min-height: 42px; padding: 0 18px; font-size: 14px; border-radius: 12px;
+  background: var(--accent-soft); color: #c8502b; border: 2px solid #ffc9ae;
+}
+.tpl-open:hover { background: #ffd9c8; }
+
+body.drawer-open { overflow: hidden; }
+.drawer-mask {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(46, 42, 38, .3); opacity: 0; visibility: hidden;
+  transition: opacity .25s ease, visibility .25s ease;
+}
+body.drawer-open .drawer-mask { opacity: 1; visibility: visible; }
+.tpl-drawer {
+  position: fixed; top: 0; right: 0; z-index: 50;
+  width: min(430px, 92vw); height: 100vh; height: 100dvh;
+  background: var(--card); box-shadow: -12px 0 36px rgba(60, 40, 20, .2);
+  display: flex; flex-direction: column;
+  transform: translateX(102%); visibility: hidden;
+  transition: transform .28s cubic-bezier(.22, .61, .36, 1), visibility .28s ease;
+}
+body.drawer-open .tpl-drawer { transform: translateX(0); visibility: visible; }
+.drawer-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 22px 22px 16px; border-bottom: 2px solid var(--line);
+}
+.drawer-head h2 { font-size: 20px; }
+.drawer-head p { font-size: 13px; color: var(--ink-soft); margin-top: 5px; }
+.drawer-close {
+  flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px;
+  background: var(--bg); color: var(--ink-soft); font-size: 26px; line-height: 1;
+}
+.drawer-close:hover { background: var(--accent-soft); color: var(--accent); }
+.drawer-body {
+  flex: 1; overflow-y: auto; padding: 18px 22px 24px;
+  -webkit-overflow-scrolling: touch;
+}
+.drawer-body .tpl-hint { margin: 0 0 16px; }
+.drawer-body .tpl-grid { grid-template-columns: 1fr; }
+.drawer-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 22px; border-top: 2px solid var(--line); background: var(--bg);
+}
+.drawer-count { font-size: 13px; color: var(--ink-soft); }
+.toast { z-index: 60; }
+
+@media (max-width: 620px) {
+  .tpl-drawer { width: 100vw; }
+  .panel-head { align-items: flex-start; }
+  .drawer-head, .drawer-body, .drawer-foot { padding-left: 16px; padding-right: 16px; }
+}

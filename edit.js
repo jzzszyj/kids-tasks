@@ -198,6 +198,7 @@ function rowElement(task, index) {
 }
 
 function renderRows() {
+  updateDrawerCount();
   const box = $('rows');
   box.innerHTML = '';
   if (!currentList.length) {
@@ -235,6 +236,26 @@ function add() {
   const rows = $('rows').querySelectorAll('.task-row');
   const input = rows[index] && rows[index].querySelector('input[type="text"]');
   if (input) input.focus();
+}
+
+/* ---------- 右侧呼出层：常用任务模板 ---------- */
+function setDrawer(open) {
+  document.body.classList.toggle('drawer-open', open);
+  $('tplDrawer').setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (open) $('tplCloseBtn').focus();
+  else $('tplOpenBtn').focus();
+}
+
+function openTemplates() { setDrawer(true); }
+
+function closeTemplates() {
+  if (!document.body.classList.contains('drawer-open')) return;
+  setDrawer(false);
+}
+
+function updateDrawerCount() {
+  const el = $('tplListCount');
+  if (el) el.textContent = `今天清单 ${currentList.length} 件`;
 }
 
 /* ---------- 模板区 ---------- */
@@ -384,6 +405,13 @@ function bind() {
   $('reloadBtn').addEventListener('click', reloadFromRepo);
   $('dateInput').addEventListener('change', (event) => switchDate(event.target.value));
   $('addDailyBtn').addEventListener('click', addAllDaily);
+  $('tplOpenBtn').addEventListener('click', openTemplates);
+  $('tplCloseBtn').addEventListener('click', closeTemplates);
+  $('tplDoneBtn').addEventListener('click', closeTemplates);
+  $('tplMask').addEventListener('click', closeTemplates);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeTemplates();
+  });
 }
 
 async function init() {
