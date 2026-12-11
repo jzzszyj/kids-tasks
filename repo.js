@@ -9,7 +9,13 @@ const SUBJECT_COLORS = {
   '英语': '#81c784',
   '阅读': '#ffb74d',
   '练琴': '#ba68c8',
-  '其他': '#90a4ae'
+  '其他': '#90a4ae',
+  '拼读': '#ec6f9e',
+  '羽毛球': '#26a69a',
+  '写字': '#8d6e63',
+  '动画': '#7e77c9',
+  '英孚': '#4f8fd8',
+  '识字': '#d9a406'
 };
 const SUBJECTS = Object.keys(SUBJECT_COLORS);
 
