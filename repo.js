@@ -153,3 +153,59 @@ export async function writeState(date, state) {
     try { localStorage.setItem(`kt:${date}`, JSON.stringify(state)); } catch (__) {}
   }
 }
+
+/**
+ * 今天往前 days 天的日期 key（不含今天），从近到远。
+ * 用本地时间构造，避免 new Date('YYYY-MM-DD') 被当成 UTC 造成跨日偏移。
+ */
+export function pastDateKeys(today, days = 7) {
+  const [y, m, d] = String(today).split('-').map(Number);
+  const base = new Date(y, m - 1, d);
+  const keys = [];
+  for (let i = 1; i <= days; i += 1) {
+    const dt = new Date(base);
+    dt.setDate(base.getDate() - i);
+    keys.push(todayKey(dt));
+  }
+  return keys;
+}
+
+/** 一次事务批量读多天状态；某天没打开过 iPad 会得到空 done，即「全部待补」。 */
+export async function readStates(dates) {
+  const out = {};
+  const unique = Array.from(new Set(dates));
+  try {
+    const db = await openDB();
+    await Promise.all(unique.map((date) => new Promise((resolve) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const request = tx.objectStore(STORE).get(date);
+      request.onsuccess = () => { out[date] = request.result || { done: {} }; resolve(); };
+      request.onerror = () => { out[date] = { done: {} }; resolve(); };
+    })));
+  } catch (_) {
+    unique.forEach((date) => {
+      try { out[date] = JSON.parse(localStorage.getItem(`kt:${date}`)) || { done: {} }; }
+      catch (__) { out[date] = { done: {} }; }
+    });
+  }
+  return out;
+}
+
+/**
+ * 收集「之前没做的」：只看今天往前 days 天、且 tasks.json 里确实有任务的日期；
+ * 该日期本地状态里没勾完成的条目即为待补。今天本身不参与。
+ * 返回 [{ date, task, number }]，按日期从近到远。
+ */
+export function collectMakeup(data, today, states, days = 7) {
+  const items = [];
+  if (!data || typeof data !== 'object') return items;
+  pastDateKeys(today, days).forEach((date) => {
+    const list = data[date];
+    if (!Array.isArray(list) || !list.length) return;
+    const done = (states && states[date] && states[date].done) || {};
+    list.forEach((task, index) => {
+      if (!done[taskKey(task)]) items.push({ date, task, number: index + 1 });
+    });
+  });
+  return items;
+}

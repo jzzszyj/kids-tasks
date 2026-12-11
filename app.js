@@ -1,13 +1,17 @@
 import {
   todayKey, formatDateParts, loadTaskFile, cacheTasks, cachedTasks,
-  readState, writeState, taskKey, subjectColor
+  readStates, writeState, taskKey, subjectColor,
+  pastDateKeys, collectMakeup
 } from './repo.js';
 import { speechSupported, primeSpeech, speak, stopSpeech } from './speech.js';
 
 const $ = (id) => document.getElementById(id);
 const dateKey = todayKey();
+const MAKEUP_DAYS = 7;
+
 let tasks = [];
-let state = { done: {} };
+let states = {};
+let makeup = [];
 let banner = null;
 let firstReadDone = false;
 let toastTimer = null;
@@ -24,30 +28,90 @@ function setBanner(title, detail) {
   banner = { title, detail };
 }
 
+function stateOf(date) {
+  if (!states[date]) states[date] = { done: {} };
+  if (!states[date].done) states[date].done = {};
+  return states[date];
+}
+
+function isDone(date, task) {
+  return Boolean(stateOf(date).done[taskKey(task)]);
+}
+
 function pendingItems() {
   return tasks
     .map((task, index) => ({ task, number: index + 1 }))
-    .filter((item) => !state.done[taskKey(item.task)]);
+    .filter((item) => !isDone(dateKey, item.task));
 }
 
-async function toggle(task) {
+async function toggle(date, task) {
+  const state = stateOf(date);
   const key = taskKey(task);
   if (state.done[key]) delete state.done[key];
   else state.done[key] = Date.now();
-  await writeState(dateKey, state);
+  await writeState(date, state);
   render();
+}
+
+function shortDate(date) {
+  const [, m, d] = date.split('-');
+  return `${Number(m)} 月 ${Number(d)} 日`;
+}
+
+function buildCard(task, number, date, { isMakeup = false } = {}) {
+  const done = isDone(date, task);
+  const card = document.createElement('div');
+  card.className = `task-card${done ? ' done' : ''}${isMakeup ? ' makeup-card' : ''}`;
+  card.innerHTML = `
+    <div class="task-num"></div>
+    <div class="task-body">
+      <div class="task-title"></div>
+      <div class="task-meta"></div>
+    </div>
+    <div class="task-actions">
+      <button class="round-btn speak" type="button" aria-label="朗读这一条"><svg class="ico"><use href="#i-speaker"/></svg></button>
+      <button class="round-btn check" type="button" aria-label="标记完成"><svg class="ico"><use href="#i-check"/></svg></button>
+    </div>`;
+
+  const num = card.querySelector('.task-num');
+  num.style.background = isMakeup ? '#8b7bd8' : subjectColor(task.subject);
+  num.textContent = String(number);
+  card.querySelector('.task-title').textContent = task.title;
+
+  const meta = card.querySelector('.task-meta');
+  const bits = [task.subject, task.minutes ? `约 ${task.minutes} 分钟` : ''].filter(Boolean);
+  if (isMakeup) {
+    const tag = document.createElement('span');
+    tag.className = 'date-tag';
+    tag.textContent = shortDate(date);
+    meta.appendChild(tag);
+  }
+  meta.appendChild(document.createTextNode(bits.join(' · ')));
+
+  card.querySelector('.speak').addEventListener('click', () => {
+    primeSpeech();
+    const prefix = isMakeup ? `补做，${shortDate(date)}的，第 ${number} 件，` : `第 ${number} 件，`;
+    speak(prefix + task.title);
+  });
+  card.querySelector('.check').addEventListener('click', () => toggle(date, task));
+  return card;
+}
+
+async function loadStates(data) {
+  const dates = [dateKey, ...pastDateKeys(dateKey, MAKEUP_DAYS)];
+  states = await readStates(dates);
+  makeup = collectMakeup(data, dateKey, states, MAKEUP_DAYS);
 }
 
 function render() {
   const list = $('taskList');
-  const doneCount = tasks.filter((t) => state.done[taskKey(t)]).length;
+  const doneCount = tasks.filter((t) => isDone(dateKey, t)).length;
   const remain = tasks.length - doneCount;
 
   $('progressFill').style.width = tasks.length ? `${(doneCount / tasks.length) * 100}%` : '0%';
   $('allDone').classList.toggle('show', tasks.length > 0 && remain === 0);
 
   list.innerHTML = '';
-
   if (banner) {
     const box = document.createElement('div');
     box.className = 'empty';
@@ -58,45 +122,37 @@ function render() {
     box.append(strong, p);
     list.appendChild(box);
   }
-
   tasks.forEach((task, index) => {
-    const done = Boolean(state.done[taskKey(task)]);
-    const card = document.createElement('div');
-    card.className = `task-card${done ? ' done' : ''}`;
-    card.innerHTML = `
-      <div class="task-num"></div>
-      <div class="task-body">
-        <div class="task-title"></div>
-        <div class="task-meta"></div>
-      </div>
-      <div class="task-actions">
-        <button class="round-btn speak" type="button" aria-label="朗读这一条"><svg class="ico"><use href="#i-speaker"/></svg></button>
-        <button class="round-btn check" type="button" aria-label="标记完成"><svg class="ico"><use href="#i-check"/></svg></button>
-      </div>`;
-
-    const num = card.querySelector('.task-num');
-    num.style.background = subjectColor(task.subject);
-    num.textContent = String(index + 1);
-    card.querySelector('.task-title').textContent = task.title;
-    card.querySelector('.task-meta').textContent = [
-      task.subject,
-      task.minutes ? `约 ${task.minutes} 分钟` : ''
-    ].filter(Boolean).join(' · ');
-
-    card.querySelector('.speak').addEventListener('click', () => {
-      primeSpeech();
-      speak(`第 ${index + 1} 件，${task.title}`);
-    });
-    card.querySelector('.check').addEventListener('click', () => toggle(task));
-    list.appendChild(card);
+    list.appendChild(buildCard(task, index + 1, dateKey));
   });
 
   const minutes = tasks
-    .filter((t) => state.done[taskKey(t)] && t.minutes)
+    .filter((t) => isDone(dateKey, t) && t.minutes)
     .reduce((sum, t) => sum + t.minutes, 0);
   $('sumDone').textContent = String(doneCount);
   $('sumTotal').textContent = String(tasks.length);
   $('sumMinutes').textContent = String(minutes);
+
+  renderMakeup();
+}
+
+function renderMakeup() {
+  const box = $('makeup');
+  const list = $('makeupList');
+  list.innerHTML = '';
+
+  const outstanding = makeup.filter((item) => !isDone(item.date, item.task)).length;
+  box.hidden = makeup.length === 0;
+  if (!makeup.length) return;
+
+  $('makeupCount').textContent = outstanding ? `还欠 ${outstanding} 件` : '都补上啦';
+  $('makeupTip').textContent = outstanding
+    ? '漏掉的任务也在这里，补完就好啦'
+    : '之前没做的都补完啦，真棒';
+
+  makeup.forEach((item) => {
+    list.appendChild(buildCard(item.task, item.number, item.date, { isMakeup: true }));
+  });
 }
 
 let refreshing = false;
@@ -107,7 +163,7 @@ async function refreshTasks() {
   const btn = $('fetchBtn');
   btn.classList.add('busy');
   btn.disabled = true;
-  toast('正在获取今日任务…');
+  toast('正在获取任务…');
   try {
     const result = await loadTaskFile({ force: true });
     if (result.errors.length) console.warn('[tasks.json] 已跳过异常行：', result.errors.join('；'));
@@ -117,10 +173,12 @@ async function refreshTasks() {
     if (!tasks.length) {
       setBanner('今天还没有安排任务', '请让爸爸妈妈在 tasks.json 里加上今天的安排。');
     }
-    state = await readState(dateKey);
+    await loadStates(result.data);
     render();
     const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-    toast(tasks.length ? `已更新 · ${time} · 今天 ${tasks.length} 件` : `已更新 · ${time} · 今天还没有任务`);
+    const outstanding = makeup.filter((item) => !isDone(item.date, item.task)).length;
+    const extra = outstanding ? `，另欠 ${outstanding} 件` : '';
+    toast(tasks.length ? `已更新 · ${time} · 今天 ${tasks.length} 件${extra}` : `已更新 · ${time} · 今天还没有任务${extra}`);
   } catch (error) {
     console.warn('[refresh] 更新失败：', error);
     toast('没连上，先用上次的');
@@ -171,22 +229,24 @@ async function init() {
 
   bindActions();
 
+  let data = {};
   try {
     const result = await loadTaskFile();
     if (result.errors.length) console.warn('[tasks.json] 已跳过异常行：', result.errors.join('；'));
-    cacheTasks(result.data);
-    tasks = result.data[dateKey] || [];
+    data = result.data;
+    cacheTasks(data);
+    tasks = data[dateKey] || [];
     if (!tasks.length) {
       setBanner('今天还没有安排任务', '请让爸爸妈妈在 tasks.json 里加上今天的安排。');
     }
   } catch (error) {
     console.error(error);
-    const cached = cachedTasks();
-    tasks = Array.isArray(cached[dateKey]) ? cached[dateKey] : [];
+    data = cachedTasks();
+    tasks = Array.isArray(data[dateKey]) ? data[dateKey] : [];
     setBanner('今天的任务没读到', `${error.message}。已显示上次成功读取的内容。`);
   }
 
-  state = await readState(dateKey);
+  await loadStates(data);
   render();
 
   if ('serviceWorker' in navigator) {

@@ -85,6 +85,26 @@ h1, h2, h3, p { margin: 0; }
 .task-card.done .round-btn.check { background: var(--ok); color: #fff; border-color: var(--ok); }
 .round-btn:active { transform: scale(.93); }
 
+/* ---------- 之前没做的（补做区） ---------- */
+.makeup {
+  margin-top: 30px; padding: 20px 18px 22px; border-radius: var(--radius);
+  background: #f2effc; border: 3px dashed #d6ccf2;
+}
+.makeup[hidden] { display: none; }
+.makeup-head { display: flex; align-items: center; gap: 10px; }
+.makeup-head .ico { width: 26px; height: 26px; color: #8b7bd8; }
+.makeup-head h2 { font-size: 21px; font-weight: 700; color: #6b58b8; }
+.makeup-count {
+  margin-left: auto; background: #fff; color: #6b58b8; font-size: 16px; font-weight: 700;
+  padding: 7px 15px; border-radius: 99px; white-space: nowrap;
+}
+.makeup-tip { margin: 8px 0 16px; font-size: 14px; color: #8a7cb5; }
+.makeup .task-card { background: #fff; border-color: #e4dcf7; }
+.date-tag {
+  display: inline-block; margin-right: 8px; padding: 2px 9px; border-radius: 8px;
+  background: #e9e1fb; color: #6b58b8; font-size: 13px; font-weight: 700;
+}
+
 .summary {
   margin-top: 28px; background: var(--card); border-radius: var(--radius);
   padding: 22px; box-shadow: var(--shadow);

@@ -25,6 +25,11 @@
     <path d="M20 12a8 8 0 1 1-2.34-5.66"/>
     <path d="M20 4v6h-6"/>
   </symbol>
+  <symbol id="i-history" viewBox="0 0 24 24">
+    <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/>
+    <path d="M3.5 4v5h5"/>
+    <path d="M12 7.5V12l3 2"/>
+  </symbol>
 </svg>
 
 <div class="wrap">
@@ -40,6 +45,16 @@
   </div>
 
   <main class="task-list" id="taskList"></main>
+
+  <section class="makeup" id="makeup" hidden>
+    <div class="makeup-head">
+      <svg class="ico"><use href="#i-history"/></svg>
+      <h2>之前没做的</h2>
+      <span class="makeup-count" id="makeupCount">还欠 0 件</span>
+    </div>
+    <p class="makeup-tip" id="makeupTip">漏掉的任务也在这里，补完就好啦</p>
+    <div class="task-list" id="makeupList"></div>
+  </section>
 
   <section class="summary" id="summary">
     <h2>今天做得怎么样</h2>
