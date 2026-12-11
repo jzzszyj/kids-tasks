@@ -215,3 +215,39 @@ export function collectMakeup(data, today, states, days = 7) {
   });
   return items;
 }
+
+/**
+ * 按「预估用时」统计一批任务的时间进度。
+ * 只统计 minutes > 0 的任务；没填预估时间的任务单独计数、不计入总时长。
+ * isDone(task) 由调用方提供（只有孩子端知道本地完成状态）。
+ * 返回 { total, done, left, percent, withTime, missing }，单位均为分钟。
+ */
+export function timeSummary(tasks, isDone = () => false) {
+  let total = 0;
+  let done = 0;
+  let withTime = 0;
+  let missing = 0;
+  const list = Array.isArray(tasks) ? tasks : [];
+  list.forEach((task) => {
+    const minutes = Number(task && task.minutes);
+    if (!Number.isFinite(minutes) || minutes <= 0) { missing += 1; return; }
+    withTime += 1;
+    total += minutes;
+    if (isDone(task)) done += minutes;
+  });
+  const left = Math.max(0, total - done);
+  return {
+    total, done, left,
+    percent: total > 0 ? Math.round((done / total) * 100) : 0,
+    withTime, missing
+  };
+}
+
+/** 把分钟数说成人话：不足 1 小时显示分钟，否则显示「X 小时 Y 分」。 */
+export function formatMinutes(minutes) {
+  const m = Math.max(0, Math.round(Number(minutes) || 0));
+  if (m < 60) return `${m} 分钟`;
+  const hours = Math.floor(m / 60);
+  const rest = m % 60;
+  return rest ? `${hours} 小时 ${rest} 分` : `${hours} 小时`;
+}

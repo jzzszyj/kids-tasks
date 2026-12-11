@@ -1,4 +1,4 @@
-const CACHE = 'kids-tasks-v6';
+const CACHE = 'kids-tasks-v7';
 const SHELL = [
   './',
   './index.html',

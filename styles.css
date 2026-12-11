@@ -39,8 +39,65 @@ h1, h2, h3, p { margin: 0; }
 .date-sep { color: var(--ink-soft); font-weight: 400; }
 .date-week { color: var(--accent-2); }
 
-.progress { height: 12px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 18px 0 22px; }
-.progress > i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--ok); transition: width .35s ease; }
+/* ---------- 今天的时间进度（按预估用时） ---------- */
+.time-card {
+  position: relative; display: flex; align-items: center; gap: 22px;
+  background: var(--card); border-radius: var(--radius);
+  padding: 20px 22px 40px; box-shadow: var(--shadow); margin: 18px 0 22px;
+}
+.time-ring { position: relative; flex: 0 0 126px; width: 126px; height: 126px; }
+.time-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-track, .ring-fill { fill: none; stroke-width: 12; }
+.ring-track { stroke: var(--line); }
+.ring-fill {
+  stroke: var(--ok); stroke-linecap: round;
+  stroke-dasharray: 326.73 326.73; stroke-dashoffset: 326.73;
+  transition: stroke-dashoffset .45s ease;
+}
+.ring-label {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px;
+}
+.ring-label strong { font-size: 30px; font-weight: 700; color: var(--ok); line-height: 1; }
+.ring-label span { font-size: 12px; color: var(--ink-soft); }
+.time-info { flex: 1; min-width: 0; }
+.time-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.time-cap { font-size: 15px; color: var(--ink-soft); }
+.time-total strong { font-size: 40px; font-weight: 700; color: var(--ink); line-height: 1; }
+.time-unit { font-size: 15px; color: var(--ink-soft); }
+.time-hours {
+  margin-left: 6px; font-style: normal; font-size: 13px; color: var(--ink-soft);
+  background: var(--bg); padding: 4px 10px; border-radius: 99px;
+}
+.time-hours:empty { display: none; }
+.time-legend { display: flex; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.time-item {
+  display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 150px;
+  background: var(--bg); border-radius: 14px; padding: 10px 14px;
+}
+.time-item i { width: 12px; height: 12px; border-radius: 50%; align-self: center; flex: 0 0 12px; }
+.time-item.is-done i { background: var(--ok); }
+.time-item.is-left i { background: var(--accent); }
+.time-item span { font-size: 14px; color: var(--ink-soft); }
+.time-item strong { font-size: 26px; font-weight: 700; line-height: 1; }
+.time-item.is-done strong { color: var(--ok); }
+.time-item.is-left strong { color: var(--accent); }
+.time-note {
+  position: absolute; left: 22px; right: 22px; bottom: 13px;
+  font-size: 12px; color: var(--ink-soft);
+}
+.time-card.all-done .time-note { color: var(--ok); font-weight: 600; }
+
+@media (max-width: 620px) {
+  .time-card { gap: 14px; padding: 16px 16px 40px; }
+  .time-ring { flex-basis: 92px; width: 92px; height: 92px; }
+  .ring-label strong { font-size: 22px; }
+  .time-total strong { font-size: 32px; }
+  .time-note { left: 16px; right: 16px; }
+  .time-legend { gap: 8px; }
+  .time-item { min-width: 118px; padding: 8px 10px; }
+  .time-item strong { font-size: 22px; }
+}
 
 .big-actions { display: flex; gap: 12px; margin-bottom: 22px; }
 .big-btn {

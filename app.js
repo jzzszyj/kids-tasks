@@ -1,13 +1,15 @@
 import {
   todayKey, formatDateParts, loadTaskFile, cacheTasks, cachedTasks,
   readStates, writeState, taskKey, subjectColor,
-  pastDateKeys, collectMakeup
+  pastDateKeys, collectMakeup, timeSummary, formatMinutes
 } from './repo.js';
 import { speechSupported, primeSpeech, speak, stopSpeech } from './speech.js';
 
 const $ = (id) => document.getElementById(id);
 const dateKey = todayKey();
 const MAKEUP_DAYS = 7;
+const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
+const TIME_NOTE_DEFAULT = '按每件任务的预估时间计算 · 补做的任务不算在内';
 
 let tasks = [];
 let states = {};
@@ -103,12 +105,40 @@ async function loadStates(data) {
   makeup = collectMakeup(data, dateKey, states, MAKEUP_DAYS);
 }
 
+/** 按预估用时统计今天：总时长 / 已完成 / 还剩，并画圆环进度。 */
+function renderTime() {
+  const time = timeSummary(tasks, (task) => isDone(dateKey, task));
+
+  $('timeTotal').textContent = String(time.total);
+  $('timeDone').textContent = String(time.done);
+  $('timeLeft').textContent = String(time.left);
+  $('timeHours').textContent = time.total ? `约 ${formatMinutes(time.total)}` : '';
+  $('timePct').textContent = `${time.percent}%`;
+
+  const ring = $('ringFg');
+  ring.style.strokeDasharray = `${RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`;
+  ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - time.percent / 100));
+
+  const note = $('timeNote');
+  if (!tasks.length) {
+    note.textContent = '今天还没有安排任务';
+  } else if (time.missing) {
+    note.textContent = `有 ${time.missing} 件没填预估时间，未计入 · 按预估时间计算`;
+  } else if (time.total && time.left === 0) {
+    note.textContent = '今天的时间都完成啦，真棒';
+  } else {
+    note.textContent = TIME_NOTE_DEFAULT;
+  }
+  $('timeCard').classList.toggle('all-done', Boolean(time.total && time.left === 0));
+  return time;
+}
+
 function render() {
   const list = $('taskList');
   const doneCount = tasks.filter((t) => isDone(dateKey, t)).length;
   const remain = tasks.length - doneCount;
 
-  $('progressFill').style.width = tasks.length ? `${(doneCount / tasks.length) * 100}%` : '0%';
+  const time = renderTime();
   $('allDone').classList.toggle('show', tasks.length > 0 && remain === 0);
 
   list.innerHTML = '';
@@ -126,14 +156,12 @@ function render() {
     list.appendChild(buildCard(task, index + 1, dateKey));
   });
 
-  const minutes = tasks
-    .filter((t) => isDone(dateKey, t) && t.minutes)
-    .reduce((sum, t) => sum + t.minutes, 0);
   $('sumDone').textContent = String(doneCount);
   $('sumTotal').textContent = String(tasks.length);
-  $('sumMinutes').textContent = String(minutes);
+  $('sumMinutes').textContent = String(time.done);
 
   renderMakeup();
+  return time;
 }
 
 function renderMakeup() {
@@ -174,11 +202,13 @@ async function refreshTasks() {
       setBanner('今天还没有安排任务', '请让爸爸妈妈在 tasks.json 里加上今天的安排。');
     }
     await loadStates(result.data);
-    render();
+    const summary = render();
     const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
     const outstanding = makeup.filter((item) => !isDone(item.date, item.task)).length;
     const extra = outstanding ? `，另欠 ${outstanding} 件` : '';
-    toast(tasks.length ? `已更新 · ${time} · 今天 ${tasks.length} 件${extra}` : `已更新 · ${time} · 今天还没有任务${extra}`);
+    toast(tasks.length
+      ? `已更新 · ${time} · 今天 ${tasks.length} 件 · 约 ${formatMinutes(summary.total)}${extra}`
+      : `已更新 · ${time} · 今天还没有任务${extra}`);
   } catch (error) {
     console.warn('[refresh] 更新失败：', error);
     toast('没连上，先用上次的');
