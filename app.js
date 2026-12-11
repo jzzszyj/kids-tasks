@@ -6,10 +6,14 @@ import {
 import { speechSupported, primeSpeech, speak, stopSpeech } from './speech.js';
 
 const $ = (id) => document.getElementById(id);
-const dateKey = todayKey();
+let dateKey = todayKey();
 const MAKEUP_DAYS = 7;
 const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
 const TIME_NOTE_DEFAULT = '按每件任务的预估时间计算 · 补做的任务不算在内';
+/** 同一波前台事件（visibilitychange + pageshow + focus）只刷一次。 */
+const AUTO_REFRESH_GAP = 2000;
+/** 页面一直展示时，每 5 分钟静默检查一次新任务。 */
+const POLL_INTERVAL = 5 * 60 * 1000;
 
 let tasks = [];
 let states = {};
@@ -17,6 +21,14 @@ let makeup = [];
 let banner = null;
 let firstReadDone = false;
 let toastTimer = null;
+let currentData = {};
+let lastAutoRefresh = 0;
+
+/** 规范化后的任务数据指纹：日期排序后再序列化，用于判断仓库里有没有新内容。 */
+export function dataFingerprint(data) {
+  if (!data || typeof data !== 'object') return '';
+  return JSON.stringify(Object.keys(data).sort().map((key) => [key, data[key]]));
+}
 
 function toast(message) {
   const el = $('toast');
@@ -183,19 +195,53 @@ function renderMakeup() {
   });
 }
 
+function renderDateLabel() {
+  const { date, week } = formatDateParts(dateKey);
+  const label = $('dateLabel');
+  label.textContent = '';
+  const datePart = document.createElement('span');
+  datePart.className = 'date-main';
+  datePart.textContent = date;
+  const sep = document.createElement('span');
+  sep.className = 'date-sep';
+  sep.textContent = ' · ';
+  const weekPart = document.createElement('span');
+  weekPart.className = 'date-week';
+  weekPart.textContent = week;
+  label.append(datePart, sep, weekPart);
+}
+
+/** iPad 可能一整晚不关：跨天后自动切到新日期标题与新的任务清单。 */
+function syncTodayKey() {
+  const now = todayKey();
+  if (now === dateKey) return false;
+  dateKey = now;
+  renderDateLabel();
+  return true;
+}
+
 let refreshing = false;
 
-async function refreshTasks() {
+/**
+ * silent：自动触发（打开 / 回前台 / 定时轮询）不弹提示、失败不打扰。
+ * onlyIfChanged：定时轮询专用，仓库数据与当前一致时什么都不做。
+ */
+async function refreshTasks({ silent = false, onlyIfChanged = false } = {}) {
   if (refreshing) return;
   refreshing = true;
   const btn = $('fetchBtn');
   btn.classList.add('busy');
   btn.disabled = true;
-  toast('正在获取任务…');
+  if (!silent) toast('正在获取任务…');
   try {
+    const dateChanged = syncTodayKey();
     const result = await loadTaskFile({ force: true });
     if (result.errors.length) console.warn('[tasks.json] 已跳过异常行：', result.errors.join('；'));
+    if (onlyIfChanged && !dateChanged && dataFingerprint(result.data) === dataFingerprint(currentData)) {
+      return;
+    }
     cacheTasks(result.data);
+    currentData = result.data;
     tasks = result.data[dateKey] || [];
     banner = null;
     if (!tasks.length) {
@@ -203,15 +249,19 @@ async function refreshTasks() {
     }
     await loadStates(result.data);
     const summary = render();
-    const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-    const outstanding = makeup.filter((item) => !isDone(item.date, item.task)).length;
-    const extra = outstanding ? `，另欠 ${outstanding} 件` : '';
-    toast(tasks.length
-      ? `已更新 · ${time} · 今天 ${tasks.length} 件 · 约 ${formatMinutes(summary.total)}${extra}`
-      : `已更新 · ${time} · 今天还没有任务${extra}`);
+    if (silent) {
+      console.info(`[auto-refresh] 任务已同步 · 今天 ${tasks.length} 件`);
+    } else {
+      const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      const outstanding = makeup.filter((item) => !isDone(item.date, item.task)).length;
+      const extra = outstanding ? `，另欠 ${outstanding} 件` : '';
+      toast(tasks.length
+        ? `已更新 · ${time} · 今天 ${tasks.length} 件 · 约 ${formatMinutes(summary.total)}${extra}`
+        : `已更新 · ${time} · 今天还没有任务${extra}`);
+    }
   } catch (error) {
     console.warn('[refresh] 更新失败：', error);
-    toast('没连上，先用上次的');
+    if (!silent) toast('没连上，先用上次的');
   } finally {
     refreshing = false;
     btn.classList.remove('busy');
@@ -219,9 +269,34 @@ async function refreshTasks() {
   }
 }
 
+/** 只在页面可见时刷新；同一波事件合并成一次。 */
+function requestAutoRefresh(reason, { onlyIfChanged = false } = {}) {
+  if (document.visibilityState && document.visibilityState !== 'visible') return;
+  const now = Date.now();
+  if (now - lastAutoRefresh < AUTO_REFRESH_GAP) return;
+  lastAutoRefresh = now;
+  refreshTasks({ silent: true, onlyIfChanged });
+}
+
+function on(target, type, handler) {
+  if (target && typeof target.addEventListener === 'function') target.addEventListener(type, handler);
+}
+
+function bindAutoRefresh() {
+  on(document, 'visibilitychange', () => {
+    if (!document.visibilityState || document.visibilityState === 'visible') {
+      requestAutoRefresh('visible');
+    }
+  });
+  on(window, 'pageshow', () => requestAutoRefresh('pageshow'));
+  on(window, 'focus', () => requestAutoRefresh('focus'));
+  setInterval(() => requestAutoRefresh('poll', { onlyIfChanged: true }), POLL_INTERVAL);
+}
+
 function bindActions() {
   $('fetchBtn').addEventListener('click', () => {
     stopSpeech();
+    lastAutoRefresh = Date.now();
     refreshTasks();
   });
 
@@ -243,21 +318,9 @@ function bindActions() {
 }
 
 async function init() {
-  const { date, week } = formatDateParts(dateKey);
-  const label = $('dateLabel');
-  label.textContent = '';
-  const datePart = document.createElement('span');
-  datePart.className = 'date-main';
-  datePart.textContent = date;
-  const sep = document.createElement('span');
-  sep.className = 'date-sep';
-  sep.textContent = ' · ';
-  const weekPart = document.createElement('span');
-  weekPart.className = 'date-week';
-  weekPart.textContent = week;
-  label.append(datePart, sep, weekPart);
-
+  renderDateLabel();
   bindActions();
+  bindAutoRefresh();
 
   let data = {};
   try {
@@ -275,9 +338,13 @@ async function init() {
     tasks = Array.isArray(data[dateKey]) ? data[dateKey] : [];
     setBanner('今天的任务没读到', `${error.message}。已显示上次成功读取的内容。`);
   }
+  currentData = data;
 
   await loadStates(data);
   render();
+
+  // 页面打开时自动获取一次今日任务（静默、失败不打扰）
+  requestAutoRefresh('init');
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch((error) => {

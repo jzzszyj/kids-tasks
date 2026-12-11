@@ -37,11 +37,6 @@
     <div class="kid-date" id="dateLabel"></div>
   </header>
 
-  <div class="big-actions">
-    <button class="big-btn" id="fetchBtn" type="button"><svg class="ico"><use href="#i-refresh"/></svg><span>获取今日任务</span></button>
-    <button class="big-btn secondary" id="summaryBtn" type="button"><svg class="ico"><use href="#i-list"/></svg><span>今天做得怎么样</span></button>
-  </div>
-
   <main class="task-list" id="taskList"></main>
 
   <section class="makeup" id="makeup" hidden>
@@ -86,6 +81,15 @@
     <p class="time-note" id="timeNote">按每件任务的预估时间计算 · 补做的任务不算在内</p>
   </section>
 </div>
+
+<aside class="quick-actions" aria-label="快捷操作">
+  <button class="quick-btn" id="fetchBtn" type="button" aria-label="获取今日任务" title="获取今日任务">
+    <svg class="ico"><use href="#i-refresh"/></svg><span class="quick-label">刷新</span>
+  </button>
+  <button class="quick-btn ghost" id="summaryBtn" type="button" aria-label="今天做得怎么样" title="今天做得怎么样">
+    <svg class="ico"><use href="#i-list"/></svg><span class="quick-label">小结</span>
+  </button>
+</aside>
 
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="./app.js"></script>

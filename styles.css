@@ -99,17 +99,40 @@ h1, h2, h3, p { margin: 0; }
   .time-item strong { font-size: 22px; }
 }
 
-.big-actions { display: flex; gap: 12px; margin-bottom: 22px; }
-.big-btn {
-  flex: 1; min-height: 68px; border-radius: 20px; font-size: 19px; font-weight: 600;
-  background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px;
-  box-shadow: var(--shadow);
+/* ---------- 固定在右侧的快捷操作（不占首屏 C 位） ---------- */
+.quick-actions {
+  position: fixed; z-index: 30;
+  right: max(14px, env(safe-area-inset-right));
+  top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 14px;
 }
-.big-btn.secondary { background: var(--card); color: var(--ink); border: 2px solid var(--line); box-shadow: none; }
-.big-btn:active { transform: scale(.98); }
-.big-btn .ico { width: 26px; height: 26px; }
-.big-btn.busy .ico { animation: kt-spin .8s linear infinite; }
-.big-btn:disabled { opacity: .7; }
+.quick-btn {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  box-shadow: 0 8px 20px rgba(90, 60, 30, .2);
+}
+.quick-btn.ghost {
+  background: var(--card); color: var(--ink);
+  border: 2px solid var(--line); box-shadow: var(--shadow);
+}
+.quick-btn .ico { width: 26px; height: 26px; }
+.quick-label { font-size: 11px; font-weight: 600; line-height: 1; }
+.quick-btn.busy .ico { animation: kt-spin .8s linear infinite; }
+.quick-btn:disabled { opacity: .7; }
+.quick-btn:active { transform: scale(.94); }
+/* 内容右侧留出快捷栏通道，避免遮住任务卡的朗读 / 勾选按钮 */
+@media (min-width: 700px) and (max-width: 899px) {
+  .wrap { padding-right: 96px; }
+}
+@media (max-width: 699px) {
+  .quick-actions {
+    top: auto; transform: none;
+    bottom: max(18px, env(safe-area-inset-bottom)); flex-direction: row;
+  }
+  .quick-btn { width: 58px; height: 58px; }
+  .wrap { padding-bottom: 120px; }
+}
 
 .ico { width: 24px; height: 24px; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .ico.solid { fill: currentColor; stroke: none; }
@@ -245,7 +268,6 @@ pre.json-out {
   .round-btn { width: 56px; height: 56px; }
   .task-actions { gap: 6px; }
   .kid-date { font-size: 19px; }
-  .big-btn { font-size: 16px; min-height: 62px; }
 }
 
 /* ---------- 常用任务模板（编辑页） ---------- */
