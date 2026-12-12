@@ -11,5 +11,18 @@
     { "title": "英孚-APP游戏", "subject": "英孚", "minutes": 20 },
     { "title": "识字训练-一页", "subject": "识字", "minutes": 20 },
     { "title": "动画片-积木字母Alphablocks", "subject": "动画", "minutes": 20 }
+  ],
+  "2026-12-12": [
+    { "title": "羽毛球训练-跳绳50个", "subject": "羽毛球", "minutes": 15 },
+    { "title": "羽毛球训练-高远球挥拍 50 个", "subject": "羽毛球", "minutes": 15 },
+    { "title": "拼读训练-Oxford Phonics World", "subject": "拼读", "minutes": 20 },
+    { "title": "写字课作业-写两行", "subject": "写字", "minutes": 20 },
+    { "title": "羽毛球训练-正手颠球 每天50个", "subject": "羽毛球", "minutes": 15 },
+    { "title": "羽毛球训练-平板支撑1分钟", "subject": "羽毛球", "minutes": 1 },
+    { "title": "羽毛球训练-仰卧起坐30个", "subject": "羽毛球", "minutes": 10 },
+    { "title": "英孚-课本拍视频打卡", "subject": "英孚", "minutes": 20 },
+    { "title": "英孚-自然拼读", "subject": "英孚", "minutes": 5 },
+    { "title": "英孚-阅读绘本", "subject": "英孚", "minutes": 15 },
+    { "title": "动画片-积木字母Alphablocks", "subject": "动画", "minutes": 20 }
   ]
 }
